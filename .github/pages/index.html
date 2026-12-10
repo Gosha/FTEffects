@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FT Effects · Add to VCC</title>
+<meta name="description" content="Face tracking driven effects for VRChat avatars. Add the VPM listing to VCC or ALCOM.">
+<style>
+  :root {
+    --bg: #1b1b1d;
+    --panel: #252528;
+    --panel-2: #2d2d31;
+    --line: #3a3a3f;
+    --text: #e6e6e9;
+    --muted: #a3a3ab;
+    --accent: #3d8fe0;
+    --accent-hover: #5aa3ea;
+    --ok: #57b97a;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--accent-hover); }
+  main { max-width: 64rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+
+  header { display: grid; gap: 1rem; margin-bottom: 2rem; }
+  .title { display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.75rem); letter-spacing: -.02em; }
+  .badge {
+    font-size: .8rem; padding: .15rem .55rem; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+  }
+  .lead { margin: 0; max-width: 44rem; color: var(--muted); font-size: 1.1rem; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: .5rem; }
+  .button {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .7rem 1.2rem; border-radius: 8px; border: 1px solid transparent;
+    font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  }
+  .button.primary { background: var(--accent); color: #fff; }
+  .button.primary:hover { background: var(--accent-hover); }
+  .button.secondary { background: var(--panel-2); color: var(--text); border-color: var(--line); }
+  .button.secondary:hover { border-color: var(--muted); }
+  .button:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+
+  .url {
+    display: flex; gap: .5rem; align-items: stretch; width: 100%; max-width: 44rem;
+  }
+  .url code {
+    flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap;
+    padding: .65rem .85rem; border-radius: 8px;
+    background: var(--panel); border: 1px solid var(--line);
+    font: .9rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  .hint { margin: 0; color: var(--muted); font-size: .9rem; }
+
+  figure { margin: 0 0 2.5rem; }
+  figure img {
+    display: block; width: 100%; height: auto;
+    border-radius: var(--radius); border: 1px solid var(--line);
+  }
+  figcaption { margin-top: .5rem; color: var(--muted); font-size: .9rem; }
+
+  h2 { font-size: 1.3rem; margin: 2.5rem 0 1rem; }
+  .grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 40rem) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 1rem 1.15rem;
+  }
+  .card h3 { margin: 0 0 .35rem; font-size: 1rem; }
+  .card p { margin: 0; color: var(--muted); font-size: .95rem; }
+
+  ol.steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .5rem; }
+  ol.steps li::marker { color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: .55rem .75rem; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  td code { font: .85rem ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; }
+  .table-wrap tr:last-child td { border-bottom: 0; }
+
+  footer { margin-top: 3rem; color: var(--muted); font-size: .9rem; }
+  .toast { color: var(--ok); font-size: .9rem; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="title">
+      <h1>FT Effects</h1>
+      <span class="badge" id="version">VPM package</span>
+    </div>
+    <p class="lead" id="description">
+      Face tracking driven effects for VRChat avatars, configured on a component instead of a hand-made animator.
+    </p>
+    <div class="actions">
+      <a class="button primary" id="add-vcc" href="#">Add to VCC</a>
+      <a class="button secondary" href="https://github.com/Gosha/FTEffects">Source on GitHub</a>
+    </div>
+    <div class="url">
+      <code id="listing-url">…</code>
+      <button class="button secondary" id="copy" type="button">Copy</button>
+    </div>
+    <p class="hint">"Add to VCC" opens the VRChat Creator Companion (or ALCOM). If nothing happens, copy the URL and add it under
+      Settings → Packages → Add Repository.</p>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </header>
+
+  <figure>
+    <img src="screenshot.png" width="1573" height="897"
+         alt="Unity editor: the FT Effects inspector with the preview running next to the avatar's face in the Scene view">
+    <figcaption>Edit-mode preview: sliders drive the effects and the avatar's own face tracking animator.</figcaption>
+  </figure>
+
+  <h2>What it does</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Effects on a component</h3>
+      <p>Add FT Effects to an empty GameObject on your avatar and list effects, each with tracking requirements, conditions and clips.</p>
+    </div>
+    <div class="card">
+      <h3>Gate, Blend, Stateful</h3>
+      <p>Show a clip while conditions hold, blend clips along a parameter, or switch a looping animation on and off with fades and hysteresis.</p>
+    </div>
+    <div class="card">
+      <h3>Live preview</h3>
+      <p>Sliders preview effects in edit mode. The avatar's VRCFT animator runs too, from any template, so the face moves along.</p>
+    </div>
+    <div class="card">
+      <h3>Generated at build</h3>
+      <p>An NDMF pass builds the FX layers with Animator As Code and merges them with Modular Avatar. Off clips are generated for you.</p>
+    </div>
+  </div>
+
+  <h2>Install</h2>
+  <ol class="steps">
+    <li>Click <strong>Add to VCC</strong> above, or add the listing URL in VCC / ALCOM.</li>
+    <li>In your avatar project, add <strong>FT Effects</strong>. Its dependencies are installed with it.</li>
+    <li>In Unity: <code>Add Component → FT Effects → FT Effects</code> on an empty GameObject inside your avatar.</li>
+  </ol>
+
+  <h2>Requires</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Package</th><th>Version</th></tr></thead>
+      <tbody id="deps"><tr><td colspan="2">Loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <h2>Versions</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Version</th><th>Unity</th><th>Download</th></tr></thead>
+      <tbody id="versions"><tr><td colspan="3">Loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <footer>Made by Gosha · <a href="index.json">index.json</a></footer>
+</main>
+
+<script>
+(() => {
+  const listingUrl = new URL("index.json", location.href).href;
+  const $ = id => document.getElementById(id);
+
+  $("listing-url").textContent = listingUrl;
+  $("add-vcc").href = "vcc://vpm/addRepo?url=" + encodeURIComponent(listingUrl);
+
+  $("copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(listingUrl);
+      $("toast").textContent = "Listing URL copied.";
+    } catch {
+      $("toast").textContent = "Couldn't copy. Select the URL and copy it manually.";
+    }
+  });
+
+  const text = s => document.createTextNode(s);
+  const cell = (...children) => {
+    const td = document.createElement("td");
+    children.forEach(c => td.append(typeof c === "string" ? text(c) : c));
+    return td;
+  };
+  const code = s => { const c = document.createElement("code"); c.textContent = s; return c; };
+
+  // Semver-ish descending sort; pre-release versions sort below their release.
+  const parse = v => {
+    const [core, pre] = v.split("-");
+    return { nums: core.split(".").map(Number), pre: pre ?? null };
+  };
+  const compare = (a, b) => {
+    const pa = parse(a), pb = parse(b);
+    for (let i = 0; i < 3; i++) {
+      const d = (pb.nums[i] || 0) - (pa.nums[i] || 0);
+      if (d) return d;
+    }
+    if (pa.pre === pb.pre) return 0;
+    if (pa.pre === null) return -1;
+    if (pb.pre === null) return 1;
+    return pb.pre.localeCompare(pa.pre);
+  };
+
+  fetch("index.json", { cache: "no-cache" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(listing => {
+      const [name, pkg] = Object.entries(listing.packages)[0];
+      const versions = Object.keys(pkg.versions).sort(compare);
+      if (!versions.length) throw new Error("no versions");
+      const latest = pkg.versions[versions[0]];
+
+      $("version").textContent = "v" + latest.version;
+      if (latest.description) $("description").textContent = latest.description;
+
+      const deps = $("deps");
+      deps.replaceChildren();
+      const depEntries = Object.entries(latest.vpmDependencies || {});
+      if (!depEntries.length) {
+        const tr = document.createElement("tr");
+        tr.append(cell("None"), cell(""));
+        deps.append(tr);
+      }
+      for (const [dep, range] of depEntries) {
+        const tr = document.createElement("tr");
+        tr.append(cell(code(dep)), cell(code(range)));
+        deps.append(tr);
+      }
+
+      const tbody = $("versions");
+      tbody.replaceChildren();
+      for (const v of versions) {
+        const m = pkg.versions[v];
+        const a = document.createElement("a");
+        a.href = m.url;
+        a.textContent = `${name}-${v}.zip`;
+        const tr = document.createElement("tr");
+        tr.append(cell(v + (v === versions[0] ? " (latest)" : "")), cell(m.unity || "–"), cell(a));
+        tbody.append(tr);
+      }
+    })
+    .catch(() => {
+      $("deps").replaceChildren();
+      const tr = document.createElement("tr");
+      tr.append(cell("Couldn't load index.json."));
+      $("versions").replaceChildren(tr);
+    });
+})();
+</script>
+</body>
+</html>

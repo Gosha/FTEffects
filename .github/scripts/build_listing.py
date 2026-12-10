@@ -1,4 +1,4 @@
-"""Builds the VPM listing (index.json) and a small landing page from this repo's GitHub releases.
+"""Builds the VPM listing (index.json) and copies the landing page (.github/pages) from this repo's GitHub releases.
 
 Every release carrying both package.json and <name>-<version>.zip becomes one version in the listing.
 Run in GitHub Actions with GH_TOKEN set; writes into the output directory given as the first argument.
@@ -6,6 +6,7 @@ Run in GitHub Actions with GH_TOKEN set; writes into the output directory given 
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import urllib.request
@@ -64,13 +65,8 @@ os.makedirs(out_dir, exist_ok=True)
 with open(os.path.join(out_dir, "index.json"), "w", encoding="utf-8") as f:
     json.dump(listing, f, indent=2, ensure_ascii=False)
 
-with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
-    f.write(f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>{current['displayName']}</title>
-<style>body{{font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;line-height:1.5}}
-code{{background:#eee;padding:.1rem .3rem;border-radius:3px}}</style></head>
-<body><h1>{current['displayName']}</h1><p>{current.get('description', '')}</p>
-<p><a href="vcc://vpm/addRepo?url={listing_url}">Add to VCC / ALCOM</a>, or add this listing URL manually:<br>
-<code>{listing_url}</code></p>
-<p><a href="https://github.com/{repo}">Source on GitHub</a></p></body></html>
-""")
+# Landing page ("Add to VCC") and the screenshot it shows.
+shutil.copytree(os.path.join(".github", "pages"), out_dir, dirs_exist_ok=True)
+screenshot = os.path.join("Documentation~", "screenshot.png")
+if os.path.exists(screenshot):
+    shutil.copy(screenshot, os.path.join(out_dir, "screenshot.png"))

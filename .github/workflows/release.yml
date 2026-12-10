@@ -1,10 +1,13 @@
 name: Release and VPM listing
 
 # Push a tag equal to package.json's version (e.g. 0.2.0) to release.
-# Run manually to only rebuild the VPM listing from the existing releases.
+# Run manually (or change the landing page on main) to only rebuild the listing and page.
 on:
   push:
     tags: ["*"]
+    # Redeploy the landing page when it or the screenshot changes.
+    branches: [main]
+    paths: [".github/pages/**", "Documentation~/screenshot.png"]
   workflow_dispatch:
 
 permissions:
