@@ -2,6 +2,8 @@
 
 Face tracking driven effects for VRChat avatars, configured on a component instead of a hand-made animator.
 
+![FT Effects inspector with the preview running](Documentation~/screenshot.png)
+
 - Add **FT Effects** (`Add Component → FT Effects → FT Effects`) to an empty GameObject inside your avatar.
 - Add effects. Each one has requirements (lip / eye tracking active), conditions on face tracking parameters, and clips:
   - **Gate**: on clip while all conditions hold, with a soft ramp.
