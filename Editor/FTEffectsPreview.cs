@@ -293,6 +293,8 @@ namespace FTEffects.Editor
                 controller = _combined;
             }
 
+            AddEyeLookLayer(controller, animator.transform);
+
             _graph = PlayableGraph.Create("FT Effects Preview");
             _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             var output = AnimationPlayableOutput.Create(_graph, "FT Effects", animator);
@@ -326,6 +328,90 @@ namespace FTEffects.Editor
             combined.layers = layers.ToArray();
             return combined;
         }
+
+        // ------------------------------------------------------------------ Eye look
+        // VRChat rotates the eye bones itself from eye tracking (no animator does it), using the descriptor's eye look
+        // poses. The preview emulates that with an extra layer, driven by the smoothed values when the template has them.
+
+        private const string EyeLayerName = "FT Effects Preview: eye look";
+        private const string EyePrefix = "FTFX/Preview/";
+        private static readonly string[] EyeInputs = { "FT/v2/EyeLeftX", "FT/v2/EyeRightX", "FT/v2/EyeY" };
+        // Eye parameters the preview sets each tick: layer parameter name → raw input name.
+        private static readonly Dictionary<string, string> EyeDriven = new Dictionary<string, string>();
+
+        private static string EyeParam(string raw)
+        {
+            if (_ftActive && FtAnimated.Contains(ProxyPrefix + raw)) return ProxyPrefix + raw;
+            EyeDriven[EyePrefix + raw] = raw;
+            return EyePrefix + raw;
+        }
+
+        private static void AddEyeLookLayer(AnimatorController controller, Transform root)
+        {
+            EyeDriven.Clear();
+            var existing = controller.layers.ToList().FindIndex(l => l.name == EyeLayerName);
+            if (existing >= 0) controller.RemoveLayer(existing);
+
+            var desc = root.GetComponent<VRCAvatarDescriptor>();
+            if (desc == null || !desc.enableEyeLook) return;
+            var eyes = desc.customEyeLookSettings;
+            if (eyes.leftEye == null && eyes.rightEye == null) return;
+
+            var lx = EyeParam(EyeInputs[0]);
+            var rx = EyeParam(EyeInputs[1]);
+            var y = EyeParam(EyeInputs[2]);
+            const string one = EyePrefix + "One";
+            foreach (var name in new[] { lx, rx, y, one })
+                if (controller.parameters.All(p => p.name != name))
+                    controller.AddParameter(new AnimatorControllerParameter
+                        { name = name, type = AnimatorControllerParameterType.Float, defaultFloat = name == one ? 1f : 0f });
+
+            var root2D = new BlendTree { name = "Eye look", blendType = BlendTreeType.Direct, hideFlags = HideFlags.HideAndDontSave };
+            var children = new List<ChildMotion>();
+            void AddEye(Transform bone, bool left, string xParam)
+            {
+                if (bone == null) return;
+                var path = AnimationUtility.CalculateTransformPath(bone, root);
+                Quaternion Pose(VRCAvatarDescriptor.CustomEyeLookSettings.EyeRotations r) => left || r.linked ? r.left : r.right;
+                var tree = new BlendTree
+                {
+                    name = left ? "Left eye" : "Right eye", blendType = BlendTreeType.FreeformCartesian2D,
+                    blendParameter = xParam, blendParameterY = y, hideFlags = HideFlags.HideAndDontSave
+                };
+                tree.AddChild(RotationClip(path, Pose(eyes.eyesLookingStraight)), Vector2.zero);
+                tree.AddChild(RotationClip(path, Pose(eyes.eyesLookingLeft)), new Vector2(-1, 0));
+                tree.AddChild(RotationClip(path, Pose(eyes.eyesLookingRight)), new Vector2(1, 0));
+                tree.AddChild(RotationClip(path, Pose(eyes.eyesLookingUp)), new Vector2(0, 1));
+                tree.AddChild(RotationClip(path, Pose(eyes.eyesLookingDown)), new Vector2(0, -1));
+                children.Add(new ChildMotion { motion = tree, directBlendParameter = one, timeScale = 1 });
+            }
+
+            AddEye(eyes.leftEye, true, lx);
+            AddEye(eyes.rightEye, false, rx);
+            root2D.children = children.ToArray();
+
+            var sm = new AnimatorStateMachine { name = EyeLayerName, hideFlags = HideFlags.HideAndDontSave };
+            var state = sm.AddState("Eye look");
+            state.motion = root2D;
+            state.writeDefaultValues = true;
+            controller.AddLayer(new AnimatorControllerLayer
+            {
+                name = EyeLayerName, stateMachine = sm, defaultWeight = 1f, blendingMode = AnimatorLayerBlendingMode.Override
+            });
+        }
+
+        private static AnimationClip RotationClip(string path, Quaternion q)
+        {
+            var clip = new AnimationClip { hideFlags = HideFlags.HideAndDontSave };
+            clip.SetCurve(path, typeof(Transform), "m_LocalRotation.x", AnimationCurve.Constant(0, 1, q.x));
+            clip.SetCurve(path, typeof(Transform), "m_LocalRotation.y", AnimationCurve.Constant(0, 1, q.y));
+            clip.SetCurve(path, typeof(Transform), "m_LocalRotation.z", AnimationCurve.Constant(0, 1, q.z));
+            clip.SetCurve(path, typeof(Transform), "m_LocalRotation.w", AnimationCurve.Constant(0, 1, q.w));
+            return clip;
+        }
+
+        private static float SliderValue(string raw) =>
+            Values.ContainsKey(ProxyPrefix + raw) ? GetValue(_target, ProxyPrefix + raw) : GetValue(_target, raw);
 
         private static void CollectUsedParameters(AnimatorStateMachine sm, HashSet<string> used)
         {
@@ -424,7 +510,10 @@ namespace FTEffects.Editor
             // The effects read the slider values directly. A template's smoothed outputs (animated parameters) don't
             // read back from a preview playable, and this keeps the effects independent of the template.
             foreach (var p in _build.Controller.parameters.Where(p => p.type == AnimatorControllerParameterType.Float))
-                if (!ft || !FtParamTypes.ContainsKey(p.name)) _playable.SetFloat(p.name, GetValue(_target, p.name));
+                if ((!ft || !FtParamTypes.ContainsKey(p.name)) && !p.name.StartsWith(EyePrefix))
+                    _playable.SetFloat(p.name, GetValue(_target, p.name));
+
+            foreach (var kv in EyeDriven) _playable.SetFloat(kv.Key, SliderValue(kv.Value));
 
             AnimationMode.BeginSampling();
             AnimationMode.SamplePlayableGraph(_graph, 0, _time);
