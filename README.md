@@ -22,7 +22,9 @@ Requires VRChat Avatars SDK, NDMF, Modular Avatar and Animator As Code V1 (insta
 
 ## Releasing
 
-1. Bump `version` in `package.json` and commit.
-2. Tag the commit with the same version (`git tag 0.2.0 && git push --tags`).
+1. Move the `[Unreleased]` entries in `CHANGELOG.md` under a new version heading and update the compare links.
+2. Bump `version` in `package.json` and commit.
+3. Tag the commit with the same version (`git tag 0.2.0 && git push --tags`).
 
-GitHub Actions builds `gosha.ft-effects-<version>.zip`, creates the release, and republishes the VPM listing on GitHub Pages.
+GitHub Actions builds `gosha.ft-effects-<version>.zip`, creates the release with that version's changelog section as
+its notes, and republishes the VPM listing on GitHub Pages. See [CHANGELOG.md](CHANGELOG.md) for what changed.
