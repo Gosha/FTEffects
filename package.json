@@ -1,7 +1,7 @@
 {
     "name": "gosha.ft-effects",
     "displayName": "FT Effects",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "unity": "2022.3",
     "description": "Face tracking driven effects (expressions, ear/tail motion, …) configured on a component, previewed in edit mode with the face tracking animator, and generated as an FX layer at build time with NDMF, Animator As Code and Modular Avatar.",
     "author": {
