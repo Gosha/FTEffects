@@ -47,11 +47,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Release notes: this version's CHANGELOG.md section, or GitHub's generated notes if there is none.
-          awk -v v="$GITHUB_REF_NAME" '
-            /^## \[/ { if (found) exit; found = index($0, "## [" v "]") == 1; next }
-            /^\[[^]]+\]: / { next }
-            found
-          ' CHANGELOG.md > notes.md
+          python3 .github/scripts/changelog_notes.py "$GITHUB_REF_NAME" > notes.md
           if grep -q '[^[:space:]]' notes.md; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
           gh release create "$GITHUB_REF_NAME" "${{ steps.meta.outputs.zip }}" package.json \
             --title "$GITHUB_REF_NAME" "${notes[@]}"
