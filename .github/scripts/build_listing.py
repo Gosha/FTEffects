@@ -24,8 +24,12 @@ def gh_api(path):
     return json.loads(subprocess.check_output(["gh", "api", "--paginate", "--slurp", path]))
 
 
-def download(url):
-    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}"})
+def download(asset):
+    # The API asset URL works for private and public repos (browser URLs 404 on private ones with a token).
+    req = urllib.request.Request(asset["url"], headers={
+        "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+        "Accept": "application/octet-stream",
+    })
     with urllib.request.urlopen(req) as r:
         return r.read()
 
@@ -38,13 +42,13 @@ for page in gh_api(f"repos/{repo}/releases"):
         assets = {a["name"]: a for a in release["assets"]}
         if "package.json" not in assets:
             continue
-        manifest = json.loads(download(assets["package.json"]["browser_download_url"]))
+        manifest = json.loads(download(assets["package.json"]))
         zip_name = f"{manifest['name']}-{manifest['version']}.zip"
         if zip_name not in assets:
             continue
         zip_url = assets[zip_name]["browser_download_url"]
         manifest["url"] = zip_url
-        manifest["zipSHA256"] = hashlib.sha256(download(zip_url)).hexdigest()
+        manifest["zipSHA256"] = hashlib.sha256(download(assets[zip_name])).hexdigest()
         versions[manifest["version"]] = manifest
         print(f"listed {manifest['name']} {manifest['version']}")
 
